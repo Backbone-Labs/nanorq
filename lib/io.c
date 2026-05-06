@@ -2,13 +2,24 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* The file- and mmap-backed ioctx implementations below depend on POSIX
+   headers (mman.h, unistd.h, etc.) that don't exist on Windows.
+   ioctx_from_mem is portable and the only ioctx implementation cloudgame
+   actually uses, so the file/mmap backends are compiled out on Windows.
+   Calling either declaration on Windows yields a link-time error, which
+   is the right failure mode — the caller is asking for behaviour that
+   was never available. */
+#ifndef _WIN32
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
+#endif
 
 #include "io.h"
 
+#ifndef _WIN32
 struct fileioctx {
   struct ioctx io;
   FILE *fp;
@@ -78,6 +89,7 @@ struct ioctx *ioctx_from_file(const char *fn, int t) {
 
   return (struct ioctx *)_io;
 }
+#endif /* !_WIN32 — end fileioctx block */
 
 struct memioctx {
   struct ioctx io;
@@ -156,6 +168,7 @@ struct ioctx *ioctx_from_mem(const uint8_t *ptr, size_t sz) {
   return (struct ioctx *)_io;
 }
 
+#ifndef _WIN32
 struct mmapioctx {
   struct ioctx io;
   int fd;
@@ -386,3 +399,4 @@ struct ioctx *ioctx_mmap_file(const char *fn, int t) {
 
   return (struct ioctx *)_io;
 }
+#endif /* !_WIN32 — end mmapioctx block */

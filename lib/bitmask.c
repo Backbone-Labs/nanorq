@@ -1,6 +1,15 @@
 #include "bitmask.h"
 #include <stdio.h>
 
+/* MSVC compatibility: GCC/Clang's __builtin_popcountll lives in
+   <intrin.h> as __popcnt64 on x64. */
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static __inline int __builtin_popcountll(unsigned long long x) {
+  return (int)__popcnt64(x);
+}
+#endif
+
 #define IDXBITS 32
 
 bitmask bitmask_new(size_t initial_size) {
